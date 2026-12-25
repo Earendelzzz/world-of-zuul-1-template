@@ -18,8 +18,17 @@ import java.util.Map;
 
 public class Game
 {
+    /** 背包负重上限 */
+    private static final double MAX_WEIGHT = 20.0;
+    /** 体力上限，初始体力等于该值 */
+    private static final double MAX_ENERGY = 100.0;
+    /** 每次成功移动消耗的体力 */
+    private static final double ENERGY_PER_MOVE = 8.0;
+    /** 玩家姓名 */
+    private static final String PLAYER_NAME = "Adventurer";
+
     private Parser parser;
-    private Room currentRoom;
+    private Player player;
     /** 命令词到对应处理器的注册表，命令模式的分派核心 */
     private Map<String, CommandHandler> commandHandlers;
 
@@ -43,10 +52,15 @@ public class Game
         commandHandlers.put("help", new HelpCommand());
         commandHandlers.put("go", new GoCommand());
         commandHandlers.put("quit", new QuitCommand());
+        commandHandlers.put("look", new LookCommand());
+        commandHandlers.put("take", new TakeCommand());
+        commandHandlers.put("drop", new DropCommand());
+        commandHandlers.put("items", new ItemsCommand());
+        commandHandlers.put("eat", new EatCommand());
     }
 
     /**
-     * 创建所有房间对象并连接其出口用以构建迷宫.
+     * 创建所有房间对象、布置物品并连接出口，最后创建玩家.
      */
     private void createRooms()
     {
@@ -73,11 +87,19 @@ public class Game
 
         office.setExit("west", lab);
 
-        currentRoom = outside;  // start game outside
+        // 布置房间内的物品（最后一个参数为食用恢复体力值，普通物品为 0）
+        outside.addItem(new Item("keys", "一把旧钥匙", 1, 0));
+        theater.addItem(new Item("book", "一本厚书", 3, 0));
+        pub.addItem(new Item("sandwich", "一份三明治", 2, 30));
+        lab.addItem(new Item("cookie", "一块饼干", 1, 15));
+        office.addItem(new Item("laptop", "一台笔记本电脑", 5, 0));
+
+        // 创建玩家，初始位于 outside
+        player = new Player(PLAYER_NAME, outside, MAX_WEIGHT, MAX_ENERGY);
     }
 
     /**
-     *  游戏主控循环，直到用户输入退出命令后结束整个程序.
+     *  游戏主控循环，直到用户输入退出命令或体力耗尽后结束整个程序.
      */
     public void play()
     {
@@ -90,6 +112,12 @@ public class Game
         while (! finished) {
             Command command = parser.getCommand();
             finished = processCommand(command);
+
+            // 体力耗尽则游戏失败，结束循环
+            if(!player.isAlive()) {
+                System.out.println("你体力耗尽，无法继续冒险，游戏失败。");
+                finished = true;
+            }
         }
         System.out.println("Thank you for playing.  Good bye.");
     }
@@ -104,7 +132,16 @@ public class Game
         System.out.println("World of Zuul is a new, incredibly boring adventure game.");
         System.out.println("Type 'help' if you need help.");
         System.out.println();
-        System.out.println(currentRoom.getLongDescription());
+        System.out.println(player.getCurrentRoom().getLongDescription());
+    }
+
+    /**
+     * 获取当前玩家对象，供命令处理器访问背包、房间与体力状态。
+     * @return 当前玩家
+     */
+    public Player getPlayer()
+    {
+        return player;
     }
 
     /**
@@ -145,7 +182,7 @@ public class Game
 
     /**
      * 执行go指令，向房间的指定方向出口移动，如果该出口连接了另一个房间，则会进入该房间，
-     * 否则打印输出错误提示信息.
+     * 否则打印输出错误提示信息。每次成功移动后消耗体力。
      */
     public void goRoom(Command command)
     {
@@ -158,14 +195,17 @@ public class Game
         String direction = command.getSecondWord();
 
         // Try to leave current room.
+        Room currentRoom = player.getCurrentRoom();
         Room nextRoom = currentRoom.getExit(direction);
 
         if (nextRoom == null) {
             System.out.println("There is no door!");
         }
         else {
-            currentRoom = nextRoom;
-            System.out.println(currentRoom.getLongDescription());
+            player.setCurrentRoom(nextRoom);
+            System.out.println(player.getCurrentRoom().getLongDescription());
+            // 移动消耗体力，体力耗尽由主循环判定结束
+            player.consumeEnergy(ENERGY_PER_MOVE);
         }
     }
 

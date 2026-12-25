@@ -11,7 +11,7 @@ public class CommandWords
 {
     /** 合法命令词表，静态常量，程序运行期不修改 */
     private static final String[] validCommands = {
-            "go", "quit", "help"
+            "go", "quit", "help", "look", "take", "drop", "items", "eat"
     };
 
     /**
