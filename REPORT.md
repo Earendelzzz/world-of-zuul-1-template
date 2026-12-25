@@ -2,7 +2,7 @@
 
 ## 一、样例工程代码结构分析
 
-本工程是一个文本冒险游戏 World of Zuul，采用 Java 实现，共包含 6 个类，包名为 `cn.edu.whut.sept.zuul`。
+本工程由样例文本冒险游戏 World of Zuul 扩充而来，采用 Java 实现。原版样例包含 6 个类，经过命令模式重构与功能扩充后，业务代码共 17 个类，包名为 `cn.edu.whut.sept.zuul`。
 
 ### 1. 类及职责
 
@@ -43,7 +43,7 @@ classDiagram
         -createRooms() void
         +play() void
         -printWelcome() void
-        -getPlayer() Player
+        +getPlayer() Player
         -processCommand(Command command) boolean
         +printHelp() void
         +goRoom(Command command) void
@@ -194,7 +194,7 @@ classDiagram
 
 ### 3. 命令处理流程
 
-游戏启动后，`Game.play()` 进入主循环：Parser 读取用户输入并解析为 Command 对象，Game.processCommand() 根据命令词分派到对应命令处理方法；`go` 命令通过当前 Room 的出口取得隔壁房间并移动，`help` 打印帮助，`quit` 结束游戏。
+游戏启动后，`Game.play()` 进入主循环：Parser 读取用户输入并解析为 Command 对象；`Game.processCommand()` 按命令词从命令注册表中查找对应的 CommandHandler 处理器并调用其 `execute()` 方法。例如 `go` 由 GoCommand 处理、通过当前 Room 的出口取得隔壁房间并移动，`help` 打印帮助，`quit` 结束游戏。
 
 ## 二、改进与功能扩充实现说明
 
